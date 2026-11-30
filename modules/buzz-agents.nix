@@ -17,16 +17,19 @@ let
         displayName = lib.mkOption {
           type = lib.types.str;
           default = name;
+          description = "Display name published in the agent's Nostr profile.";
         };
         model = lib.mkOption {
           type = lib.types.str;
+          description = "OpenRouter model identifier passed to `buzz-agent`.";
         };
         systemPrompt = lib.mkOption {
           type = lib.types.str;
+          description = "System prompt and profile bio for the agent.";
         };
         privateKeyFile = lib.mkOption {
           type = lib.types.str;
-          description = "Environment file containing BUZZ_PRIVATE_KEY.";
+          description = "Environment file containing `BUZZ_PRIVATE_KEY`.";
         };
         respondTo = lib.mkOption {
           type = lib.types.enum [
@@ -36,18 +39,22 @@ let
             "nobody"
           ];
           default = "owner-only";
+          description = "Author gate policy controlling who the agent responds to.";
         };
         allowedUsers = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [ ];
+          description = "Hex pubkeys allowed to message the agent when `respondTo = \"allowlist\"`.";
         };
         parallelAgents = lib.mkOption {
           type = lib.types.ints.positive;
           default = 1;
+          description = "Number of concurrent `buzz-agent` worker subprocesses.";
         };
         environment = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;
           default = { };
+          description = "Extra environment variables passed to this agent's harness.";
         };
       };
     }
@@ -76,9 +83,11 @@ let
         BUZZ_ACP_RESPOND_TO_ALLOWLIST = lib.concatStringsSep "," agent.allowedUsers;
       }
       // agent.environment;
+      # systemd EnvironmentFile double-quoting preserves literal newlines and
+      # only treats `\` and `"` as special inside `"..."`.
       agentEnvironmentFile = pkgs.writeText "buzz-agent-${name}.env" (
         lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (key: value: "${key}=${lib.escapeShellArg value}") agentEnvironment
+          lib.mapAttrsToList (key: value: ''${key}="${lib.escape [ "\\" "\"" ] value}"'') agentEnvironment
         )
         + "\n"
       );
@@ -119,9 +128,11 @@ in
       type = lib.types.package;
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.buzz-sidecars;
       defaultText = lib.literalExpression "buzz-flake.packages.\${system}.buzz-sidecars";
+      description = "The `buzz-sidecars` package providing `buzz-acp`, `buzz-agent`, `buzz-dev-mcp`, and `buzz`.";
     };
     relayUrl = lib.mkOption {
       type = lib.types.str;
+      description = "Relay WebSocket URL (`BUZZ_RELAY_URL`) that agents connect to.";
     };
     ownerPubkey = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
@@ -130,11 +141,12 @@ in
     };
     openrouterEnvironmentFile = lib.mkOption {
       type = lib.types.str;
-      description = "Environment file containing OPENROUTER_API_KEY.";
+      description = "Environment file containing `OPENROUTER_API_KEY`.";
     };
     agents = lib.mkOption {
       type = lib.types.attrsOf agentType;
       default = { };
+      description = "Always-on Buzz community agents to run as user services.";
     };
   };
 

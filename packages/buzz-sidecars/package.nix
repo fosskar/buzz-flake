@@ -2,34 +2,17 @@
   rustPlatform,
   aws-lc,
   buzz-source,
-  cmake,
   pkg-config,
-  perl,
-  openssl,
-  protobuf,
 }:
 
-# The helper binaries the desktop app ships as Tauri sidecars, built from the
-# root workspace (a different Cargo.lock than desktop/src-tauri).
+# CLI, ACP harness, agent, and MCP binaries from the block/buzz workspace.
 rustPlatform.buildRustPackage (_finalAttrs: {
   pname = "buzz-sidecars";
-  inherit (buzz-source) version src;
+  inherit (buzz-source) version src cargoHash;
 
-  inherit (buzz-source) cargoHash;
+  nativeBuildInputs = [ pkg-config ];
 
-  nativeBuildInputs = [
-    cmake
-    pkg-config
-    perl
-    protobuf
-  ];
-
-  buildInputs = [
-    aws-lc
-    openssl
-  ];
-
-  dontUseCmakeConfigure = true;
+  buildInputs = [ aws-lc ];
 
   cargoBuildFlags = [
     "--package=buzz-acp"
@@ -42,16 +25,8 @@ rustPlatform.buildRustPackage (_finalAttrs: {
 
   doCheck = false;
 
-  passthru.sidecarNames = [
-    "buzz-acp"
-    "buzz-agent"
-    "buzz-backend-kubernetes"
-    "buzz-dev-mcp"
-    "git-credential-nostr"
-    "buzz"
-  ];
-
   meta = buzz-source.meta // {
-    description = "Sidecar binaries bundled with the Buzz desktop app";
+    description = "Buzz CLI, ACP agent harness, and helper binaries";
+    mainProgram = "buzz";
   };
 })

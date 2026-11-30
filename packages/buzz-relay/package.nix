@@ -4,39 +4,23 @@
   aws-lc,
   buzz-source,
   buzz-web,
-  cmake,
   pkg-config,
-  perl,
-  openssl,
-  protobuf,
   git,
   makeWrapper,
 }:
 
 rustPlatform.buildRustPackage (_finalAttrs: {
   pname = "buzz-relay";
-  inherit (buzz-source) version src;
-
-  inherit (buzz-source) cargoHash;
+  inherit (buzz-source) version src cargoHash;
 
   patches = [ ./retry-postgres-startup.patch ];
 
   nativeBuildInputs = [
-    cmake
     pkg-config
-    perl
-    protobuf
     makeWrapper
   ];
 
-  buildInputs = [
-    aws-lc
-    openssl
-  ];
-
-  # cmake is only used by dependency build scripts; the workspace itself is
-  # plain cargo, so the cmake setup hook must not try to configure the source.
-  dontUseCmakeConfigure = true;
+  buildInputs = [ aws-lc ];
 
   cargoBuildFlags = [
     "--package=buzz-relay"

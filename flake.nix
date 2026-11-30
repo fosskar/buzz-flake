@@ -1,5 +1,5 @@
 {
-  description = "Nix packaging for block/buzz: desktop app, relay server, and a NixOS module";
+  description = "Nix packaging for Buzz: desktop app, relay server, community agents, and NixOS, Home Manager, and Clan modules";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -27,12 +27,12 @@
         "aarch64-linux"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      treefmtFor = forAllSystems (pkgs: treefmt-nix.lib.evalModule pkgs ./treefmt.nix);
+      treefmtFor = forAllSystems (pkgs: (treefmt-nix.lib.evalModule pkgs ./treefmt.nix).config.build);
     in
     {
       overlays.default = import ./packages/overlay.nix;
 
-      # nixbot scheduled effects: flake input updates and the upstream pin bump.
+      # nixbot scheduled effects: flake input updates and upstream pin bumps.
       herculesCI = import ./effects.nix {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
         inherit nixbot;
@@ -65,7 +65,7 @@
       clan.modules.buzz = import ./modules/buzz-clan.nix self;
 
       checks = forAllSystems (pkgs: {
-        formatting = treefmtFor.${pkgs.stdenv.hostPlatform.system}.config.build.check self;
+        formatting = treefmtFor.${pkgs.stdenv.hostPlatform.system}.check self;
 
         nixos-module =
           (nixpkgs.lib.nixosSystem {
@@ -76,14 +76,11 @@
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           packages = [
-            pkgs.nix-prefetch-git
-            treefmtFor.${pkgs.stdenv.hostPlatform.system}.config.build.wrapper
+            treefmtFor.${pkgs.stdenv.hostPlatform.system}.wrapper
           ];
         };
       });
 
-      formatter = forAllSystems (
-        pkgs: treefmtFor.${pkgs.stdenv.hostPlatform.system}.config.build.wrapper
-      );
+      formatter = forAllSystems (pkgs: treefmtFor.${pkgs.stdenv.hostPlatform.system}.wrapper);
     };
 }

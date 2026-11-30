@@ -1,5 +1,5 @@
 #!/usr/bin/env nix
-#!nix shell nixpkgs#bash nixpkgs#curl nixpkgs#git nixpkgs#gnused nixpkgs#gnugrep nixpkgs#coreutils nixpkgs#nix nixpkgs#jq -c bash
+#!nix shell nixpkgs#bash nixpkgs#git nixpkgs#gnused nixpkgs#gnugrep nixpkgs#coreutils nixpkgs#nix nixpkgs#jq -c bash
 # shellcheck shell=bash
 #
 # Moves the block/buzz-app pin to the newest `desktop-vX.Y.Z` tag (no betas,

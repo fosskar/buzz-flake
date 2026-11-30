@@ -26,8 +26,10 @@ let
       BUZZ_S3_BUCKET = cfg.s3.bucket;
       BUZZ_S3_REGION = cfg.s3.region;
       BUZZ_S3_ADDRESSING_STYLE = cfg.s3.addressingStyle;
-      BUZZ_WEB_DIR = if cfg.serveWebUi then "${cfg.package.buzz-web}/web" else null;
-      BUZZ_ADMIN_WEB_DIR = if cfg.adminHost == null then null else "${cfg.package.buzz-web}/admin-web";
+      # Empty strings override the package wrapper's `--set-default` paths;
+      # buzz-relay treats empty BUZZ_*_WEB_DIR values as disabled.
+      BUZZ_WEB_DIR = if cfg.serveWebUi then "${cfg.package.buzz-web}/web" else "";
+      BUZZ_ADMIN_WEB_DIR = if cfg.adminHost == null then "" else "${cfg.package.buzz-web}/admin-web";
       BUZZ_ADMIN_HOST = cfg.adminHost;
     }
     // lib.mapAttrs (
@@ -37,6 +39,33 @@ let
   );
 
   bindPort = lib.toInt (lib.last (lib.splitString ":" cfg.bindAddress));
+
+  hardeningConfig = {
+    LockPersonality = true;
+    MemoryDenyWriteExecute = true;
+    NoNewPrivileges = true;
+    PrivateDevices = true;
+    PrivateTmp = true;
+    ProtectClock = true;
+    ProtectControlGroups = true;
+    ProtectHome = true;
+    ProtectHostname = true;
+    ProtectKernelLogs = true;
+    ProtectKernelModules = true;
+    ProtectKernelTunables = true;
+    ProtectProc = "invisible";
+    ProtectSystem = "strict";
+    RemoveIPC = true;
+    RestrictNamespaces = true;
+    RestrictRealtime = true;
+    RestrictSUIDSGID = true;
+    SystemCallArchitectures = "native";
+    SystemCallFilter = [
+      "@system-service"
+      "~@privileged"
+    ];
+    UMask = "0077";
+  };
 in
 {
   options.services.buzz-server = {
@@ -315,6 +344,8 @@ in
         User = cfg.user;
         Group = cfg.group;
         EnvironmentFile = lib.mkIf (cfg.environmentFile != null) cfg.environmentFile;
+        NoNewPrivileges = true;
+        PrivateTmp = true;
       };
 
       # the relay seeds the community mapping during startup, after the unit
@@ -346,35 +377,17 @@ in
       wants = [ "network-online.target" ];
       environment.BUZZ_PAIR_RELAY_BIND_ADDR = cfg.pairingRelay.bindAddress;
 
-      serviceConfig = {
+      serviceConfig = hardeningConfig // {
         ExecStart = lib.getExe' cfg.package "buzz-pair-relay";
         User = cfg.user;
         Group = cfg.group;
         Restart = "on-failure";
         RestartSec = 5;
         CapabilityBoundingSet = "";
-        LockPersonality = true;
-        MemoryDenyWriteExecute = true;
-        NoNewPrivileges = true;
-        PrivateDevices = true;
-        PrivateTmp = true;
-        ProtectClock = true;
-        ProtectControlGroups = true;
-        ProtectHome = true;
-        ProtectHostname = true;
-        ProtectKernelLogs = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        ProtectSystem = "strict";
         RestrictAddressFamilies = [
           "AF_INET"
           "AF_INET6"
         ];
-        RestrictNamespaces = true;
-        RestrictRealtime = true;
-        RestrictSUIDSGID = true;
-        SystemCallArchitectures = "native";
-        UMask = "0077";
       };
     };
 
@@ -393,48 +406,23 @@ in
 
       inherit environment;
 
-      serviceConfig = {
+      serviceConfig = hardeningConfig // {
         ExecStart = lib.getExe cfg.package;
         User = cfg.user;
         Group = cfg.group;
         EnvironmentFile = lib.mkIf (cfg.environmentFile != null) cfg.environmentFile;
         StateDirectory = lib.mkIf (cfg.stateDir == "/var/lib/buzz") "buzz";
         WorkingDirectory = cfg.stateDir;
+        ReadWritePaths = [ cfg.stateDir ];
         Restart = "on-failure";
         RestartSec = 5;
-
         AmbientCapabilities = lib.mkIf (bindPort < 1024) [ "CAP_NET_BIND_SERVICE" ];
-        CapabilityBoundingSet = lib.mkIf (bindPort >= 1024) [ "" ];
-        LockPersonality = true;
-        MemoryDenyWriteExecute = true;
-        NoNewPrivileges = true;
-        PrivateDevices = true;
-        PrivateTmp = true;
-        ProtectClock = true;
-        ProtectControlGroups = true;
-        ProtectHome = true;
-        ProtectHostname = true;
-        ProtectKernelLogs = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        ProtectProc = "invisible";
-        ProtectSystem = "strict";
-        ReadWritePaths = [ cfg.stateDir ];
-        RemoveIPC = true;
+        CapabilityBoundingSet = if bindPort < 1024 then [ "CAP_NET_BIND_SERVICE" ] else "";
         RestrictAddressFamilies = [
           "AF_INET"
           "AF_INET6"
           "AF_UNIX"
         ];
-        RestrictNamespaces = true;
-        RestrictRealtime = true;
-        RestrictSUIDSGID = true;
-        SystemCallArchitectures = "native";
-        SystemCallFilter = [
-          "@system-service"
-          "~@privileged"
-        ];
-        UMask = "0077";
       };
     };
   };

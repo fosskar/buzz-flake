@@ -1,7 +1,7 @@
 self: system:
 
-# Evaluation-only smoke test: build a machine that enables the module with the
-# minimum required settings.
+# Build-only smoke test (no VM): build a machine that enables the NixOS modules
+# with the minimum required settings.
 {
   imports = [
     self.nixosModules.buzz-server

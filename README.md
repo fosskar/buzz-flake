@@ -1,38 +1,51 @@
 # buzz-flake
 
 Nix packaging for [block/buzz](https://github.com/block/buzz) and
-[block/buzz-app](https://github.com/block/buzz-app): the desktop app, the
-self-hosted relay and pairing servers, always-on community agents, and
-NixOS, Home Manager, and Clan modules.
+[block/buzz-app](https://github.com/block/buzz-app): the desktop app,
+self-hosted relay and pairing servers, always-on community agents, and NixOS,
+Home Manager, and Clan modules.
 
 ## Packages
 
 | Attribute | Contents |
-| --------------- | ----------------------------------------------------------------------------------------------------------- |
-| `buzz-relay` | `buzz-relay` with `git` on `PATH` and the web bundles preconfigured, plus `buzz-admin` and `buzz-pair-relay` |
-| `buzz-web` | The `web` and `admin-web` static bundles the relay serves |
-| `buzz-sidecars` | `buzz-acp`, `buzz-agent`, `buzz-backend-kubernetes`, `buzz-dev-mcp`, `git-credential-nostr` and `buzz` |
-| `buzz-app` | The Buzz 1.0 beta desktop app from [block/buzz-app](https://github.com/block/buzz-app), with `goose-acp` and `buzz-agent-command` bundled |
+| --- | --- |
+| `buzz-relay` *(default)* | `buzz-relay` with `git` on `PATH` and the web bundles preconfigured, plus `buzz-admin` and `buzz-pair-relay` |
+| `buzz-web` | Static `web` and `admin-web` bundles served by the relay |
+| `buzz-sidecars` | `buzz` CLI, `buzz-acp`, `buzz-agent`, `buzz-backend-kubernetes`, `buzz-dev-mcp`, and `git-credential-nostr` |
+| `buzz-app` | Buzz desktop app from [block/buzz-app](https://github.com/block/buzz-app), bundling `goose-acp` and `buzz-agent-command` |
 
 ```console
 nix run github:fosskar/buzz-flake#buzz-app
 nix build github:fosskar/buzz-flake#buzz-relay
 ```
 
-`buzz-app` includes Mesh-LLM, so **Shared compute** can share local inference
+All packages (plus internal `buzz-source`, `buzz-app-source`, and
+`buzz-app-goose-acp` attributes) are also exposed via `overlays.default`.
+
+`buzz-app` includes Mesh-LLM so **Shared compute** can share local inference
 with relay members. Its wrapper exposes the GCC and Vulkan libraries required by
-Mesh-LLM's downloaded native runtime; GPU inference also needs
+Mesh-LLM's downloaded native runtime; GPU inference also requires
 `hardware.graphics.enable = true`.
 
-## Desktop app module
+## Modules
 
-`nixosModules.buzz` installs `buzz-app`; `programs.buzz.package` overrides it.
+| Output | Target | Purpose |
+| --- | --- | --- |
+| `nixosModules.buzz` | NixOS | Installs `buzz-app` (`programs.buzz`) |
+| `nixosModules.buzz-server` *(default)* | NixOS | Runs `buzz-relay`, optional `buzz-pair-relay`, PostgreSQL, Redis, and declarative membership (`services.buzz-server`) |
+| `homeModules.buzz-agents` | Home Manager | Runs always-on `buzz-acp` community agent user services (`services.buzz-agents`) |
+| `clan.modules.buzz` | Clan | Multi-machine `server` and `client` roles with secret generation via Clan vars |
+
+### Desktop app (`nixosModules.buzz`)
+
+Installs `buzz-app` system-wide; `programs.buzz.package` overrides the package
+(for example `buzz-app.override { defaultCommunityUrl = "wss://buzz.example.com"; }`).
 
 ```nix
 programs.buzz.enable = true;
 ```
 
-## NixOS module
+### Relay server (`nixosModules.buzz-server`)
 
 ```nix
 {
@@ -40,10 +53,11 @@ programs.buzz.enable = true;
 
   outputs = { nixpkgs, buzz-flake, ... }: {
     nixosConfigurations.relay = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
       modules = [
         buzz-flake.nixosModules.buzz-server
         {
+          nixpkgs.hostPlatform = "x86_64-linux";
+
           services.buzz-server = {
             enable = true;
             relayUrl = "wss://buzz.example.com";
@@ -65,35 +79,36 @@ programs.buzz.enable = true;
 }
 ```
 
-The module provisions a local PostgreSQL database and a dedicated Redis instance
-by default (`database.createLocally`, `redis.createLocally`) and runs the
-embedded migrations at startup (`autoMigrate`).
+By default, the module provisions a local PostgreSQL database
+(`database.createLocally`), runs a dedicated Redis instance
+(`redis.createLocally`), and applies embedded database migrations on startup
+(`autoMigrate`).
 
-### Requirements the module does not provide
+#### External requirements
 
-- **Object storage.** The relay stores media and durable git data in S3 and
-  probes the bucket at startup; a failed probe is fatal. Point `s3.endpoint` at
-  MinIO, Garage or a hosted bucket.
-- **Secrets.** `environmentFile` must supply at least:
-  - `BUZZ_RELAY_PRIVATE_KEY` — 64 hex characters, from `buzz-admin generate-key`.
-    A stable value is required; without it the relay falls back to a well-known
-    development key.
-  - `BUZZ_GIT_HOOK_HMAC_SECRET` — at least 32 characters. Randomly regenerated
-    on every start when unset.
+- **Object storage.** Media and durable git data live in S3; the relay probes
+  the bucket at startup and exits if it is unreachable. Point `s3.endpoint` at
+  MinIO, Garage, or a hosted S3-compatible bucket.
+- **Secrets.** Supply an `environmentFile` containing at least:
+  - `BUZZ_RELAY_PRIVATE_KEY` — 64 hex characters from `buzz-admin generate-key`
+    (without it, the relay falls back to an insecure development key).
+  - `BUZZ_GIT_HOOK_HMAC_SECRET` — at least 32 characters (regenerated on every
+    start when unset).
   - `BUZZ_S3_ACCESS_KEY` and `BUZZ_S3_SECRET_KEY`.
-- **TLS.** The relay speaks plain HTTP/WebSocket; put a reverse proxy in front
-  of `bindAddress` and make `relayUrl` match the public URL, since it is used in
-  the NIP-42 authentication challenge.
-- **Pairing proxy route.** When `pairingRelay.enable = true`, route the advertised
-  `pairingRelay.url` (by default `<relayUrl>/pair`) to
-  `pairingRelay.bindAddress`. The sidecar holds pairing events only in memory.
+- **TLS & reverse proxy.** The relay speaks plain HTTP/WebSocket on
+  `bindAddress` (`127.0.0.1:3000` by default). Terminate TLS in a reverse proxy
+  and match `relayUrl` to the public `wss://` URL used in NIP-42 authentication
+  challenges.
+- **Pairing route.** When `pairingRelay.enable = true`, proxy the advertised
+  `pairingRelay.url` (`<relayUrl>/pair` by default) to
+  `pairingRelay.bindAddress`. Pairing events are held in memory only.
 
-`members` declaratively adds `member` or `admin` pubkeys after relay startup.
-Reconciliation is additive and idempotent: users admitted through invite links
-and manual `buzz-admin add-member` calls are never removed.
+`members` declaratively grants `member` or `admin` roles after relay startup via
+`buzz-admin add-member`. Reconciliation is additive and idempotent: members
+admitted via invite links or manual CLI calls are preserved.
 
-Settings without a dedicated option go through `services.buzz-server.settings`,
-which is a plain map of environment variables:
+Relay environment variables without a dedicated option can be passed through
+`services.buzz-server.settings`:
 
 ```nix
 services.buzz-server.settings = {
@@ -102,11 +117,11 @@ services.buzz-server.settings = {
 };
 ```
 
-## Home Manager community agents
+### Community agents (`homeModules.buzz-agents`)
 
-`homeModules.buzz-agents` runs always-on `buzz-acp` harnesses as user services.
-Each harness owns the relay connection, author gate, sessions, context, and
-presence, and spawns `buzz-agent` as its ACP model process.
+Runs always-on `buzz-acp` harnesses as systemd user services. Each harness
+manages its relay connection, author gate, sessions, context, and Nostr profile,
+and spawns `buzz-agent` (with `buzz-dev-mcp`) against OpenRouter.
 
 ```nix
 {
@@ -117,26 +132,27 @@ presence, and spawns `buzz-agent` as its ACP model process.
     relayUrl = "wss://buzz.example.com";
     ownerPubkey = "<operator-pubkey>";
     openrouterEnvironmentFile = "/run/secrets/openrouter.env";
-    agents.orouter = {
-      displayName = "ORouter";
+    agents.assistant = {
+      displayName = "Assistant";
       model = "deepseek/deepseek-v4-flash-0731";
-      systemPrompt = "test agent";
-      privateKeyFile = "/run/secrets/orouter.env";
+      systemPrompt = "Helpful community agent.";
+      privateKeyFile = "/run/secrets/assistant.env";
       respondTo = "anyone";
     };
   };
 }
 ```
 
-The common environment file supplies `OPENROUTER_API_KEY`; each agent file
-supplies `BUZZ_PRIVATE_KEY`. `respondTo = "anyone"` means every identity admitted
-by a closed relay. Other modes are `owner-only`, `allowlist`, and `nobody`.
+`openrouterEnvironmentFile` supplies `OPENROUTER_API_KEY`; each agent's
+`privateKeyFile` supplies `BUZZ_PRIVATE_KEY`. `respondTo` accepts `owner-only`
+(default), `allowlist` (paired with `allowedUsers`), `anyone` (every identity
+admitted by the relay), or `nobody`.
 
-## Clan service
+### Clan service (`clan.modules.buzz`)
 
-The flake exports `clan.modules.buzz`. The `server` role composes the
-NixOS module and uses Clan vars to prompt for S3 credentials and generate stable
-relay and git-hook secrets.
+Composes the NixOS server and desktop modules into `server` and `client` roles,
+using Clan vars to prompt for S3 credentials and generate stable relay and
+git-hook secrets.
 
 ```nix
 inputs.buzz-flake.url = "github:fosskar/buzz-flake";
@@ -152,29 +168,29 @@ inventory.instances.buzz = {
     pairingRelay.enable = true;
     members."<operator-pubkey>" = "admin";
   };
+  roles.client.tags = [ "workstation" ];
 };
 ```
 
-Run `clan vars generate relay` to enter the S3 access key and secret key. See
-[`modules/buzz-clan.md`](modules/buzz-clan.md) for all role
+Run `clan vars generate relay` to enter the S3 credentials. See
+[`modules/buzz-clan.md`](modules/buzz-clan.md) for the full list of role
 settings.
 
-## Development
+## Development & updating
 
 ```console
-nix fmt                                    # treefmt: nixfmt, deadnix, statix, mdformat
-nix flake check                            # formatting + NixOS module evaluation
+nix fmt          # treefmt: nixfmt, deadnix, statix, mdformat
+nix flake check  # formatting + NixOS smoke build
 ```
 
-## Updating
+Two scripts advance the upstream pins and refresh their dependency hashes:
 
-Two scripts move the upstream pins and refresh every hash that follows from
-them:
+- `./packages/buzz-relay/update.sh` bumps `packages/buzz-relay/source.nix`
+  (`buzz-relay`, `buzz-web`, `buzz-sidecars`) to the newest `desktop-v*` release
+  in `block/buzz`.
+- `./packages/buzz-app/update.sh` bumps `packages/buzz-app/source.nix`
+  (`buzz-app` and its bundled `goose-acp` pin) to the newest stable
+  `desktop-vX.Y.Z` tag in `block/buzz-app`.
 
-- `packages/buzz-relay/update.sh` moves the shared `block/buzz` pin, used by
-  every package except `buzz-app`, to the newest `desktop-v*` release.
-- `packages/buzz-app/update.sh` moves the `block/buzz-app` pin to the newest
-  `desktop-vX.Y.Z` tag (no betas or previews) and follows its goose pin.
-
-A nixbot schedule runs both through nixfiles' updater, which opens one PR for
-the whole flake; run them by hand with `./packages/<name>/update.sh`.
+Scheduled `nixbot` effects (`effects.nix`) run flake input updates and both
+package updaters automatically.

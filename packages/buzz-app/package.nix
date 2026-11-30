@@ -14,13 +14,10 @@
   cmake,
   wrapGAppsHook3,
   aws-lc,
-  dbus,
   glib-networking,
   gst_all_1,
   gtk3,
-  libayatana-appindicator,
   libsoup_3,
-  openssl,
   sqlite,
   vulkan-loader,
   webkitgtk_4_1,
@@ -54,7 +51,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   buildInputs = [
     aws-lc
-    dbus
     glib-networking
     # webkitgtk resolves its media pipeline through the plugin registry at
     # runtime; wrapGAppsHook3 turns these into GST_PLUGIN_SYSTEM_PATH_1_0.
@@ -64,13 +60,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
     gst_all_1.gst-plugins-bad
     gst_all_1.gst-libav
     gtk3
-    libayatana-appindicator
     libsoup_3
-    openssl
     sqlite
     webkitgtk_4_1
   ];
 
+  # cmake is only used by dependency build scripts (opusic-sys); the workspace
+  # itself is plain cargo, so the cmake setup hook must not configure it.
   dontUseCmakeConfigure = true;
 
   # The upstream beforeBuildCommand downloads a prebuilt goose-acp; the one
@@ -125,7 +121,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   '';
 
   meta = buzz-app-source.meta // {
-    description = "Buzz 1.0 desktop app (beta)";
+    description = "Buzz desktop app";
     mainProgram = "Buzz";
   };
 })

@@ -1,16 +1,9 @@
 {
-  lib,
-  stdenv,
   rustPlatform,
   fetchFromGitHub,
   buzz-app-source,
   aws-lc,
-  cmake,
   pkg-config,
-  protobuf,
-  dbus,
-  libxcb,
-  openssl,
   sqlite,
   zstd,
 }:
@@ -41,28 +34,18 @@ rustPlatform.buildRustPackage {
     "--bin=goose-acp"
   ];
 
-  nativeBuildInputs = [
-    cmake
-    pkg-config
-    protobuf
-    rustPlatform.bindgenHook
-  ];
+  nativeBuildInputs = [ pkg-config ];
 
   buildInputs = [
     aws-lc
-    dbus
-    openssl
     sqlite
     zstd
-  ]
-  ++ lib.optionals stdenv.hostPlatform.isLinux [ libxcb ];
-
-  dontUseCmakeConfigure = true;
+  ];
 
   doCheck = false;
 
   meta = buzz-app-source.meta // {
-    description = "goose ACP agent bundled with the Buzz 1.0 desktop app";
+    description = "goose ACP agent bundled with the Buzz desktop app";
     homepage = "https://github.com/aaif-goose/goose";
     mainProgram = "goose-acp";
   };

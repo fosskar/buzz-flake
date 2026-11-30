@@ -5,7 +5,7 @@ self:
 
   manifest = {
     name = "buzz";
-    description = "self-hosted Buzz relay plus preconfigured desktop clients";
+    description = "Self-hosted Buzz relay and desktop client";
     categories = [ "Network" ];
     readme = builtins.readFile ./buzz-clan.md;
   };
@@ -192,40 +192,32 @@ self:
               };
 
               runtimeInputs = [
-                self.packages.${pkgs.stdenv.hostPlatform.system}.buzz-relay
+                pkgs.coreutils
                 pkgs.gnused
-                pkgs.openssl
-                pkgs.python3
               ];
 
               script = ''
+                quote_env() {
+                  local v="$1"
+                  v="''${v//\\/\\\\}"
+                  v="''${v//\"/\\\"}"
+                  printf '"%s"' "$v"
+                }
+
                 relay_private_key="$(${
                   lib.getExe' self.packages.${pkgs.stdenv.hostPlatform.system}.buzz-relay "buzz-admin"
                 } generate-key | sed -n 's/^Secret key:  *//p')"
                 test -n "$relay_private_key"
-                git_hmac_secret="$(openssl rand -hex 32)"
+                git_hmac_secret="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+                s3_access_key="$(<"$prompts/s3-access-key")"
+                s3_secret_key="$(<"$prompts/s3-secret-key")"
 
-                python3 - \
-                  "$relay_private_key" \
-                  "$git_hmac_secret" \
-                  "$prompts/s3-access-key" \
-                  "$prompts/s3-secret-key" \
-                  "$out/relay-environment" <<'PY'
-                import pathlib
-                import shlex
-                import sys
-
-                private_key, hmac_secret, access_path, secret_path, output_path = sys.argv[1:]
-                values = {
-                    "BUZZ_RELAY_PRIVATE_KEY": private_key,
-                    "BUZZ_GIT_HOOK_HMAC_SECRET": hmac_secret,
-                    "BUZZ_S3_ACCESS_KEY": pathlib.Path(access_path).read_text().rstrip("\n"),
-                    "BUZZ_S3_SECRET_KEY": pathlib.Path(secret_path).read_text().rstrip("\n"),
-                }
-                pathlib.Path(output_path).write_text(
-                    "".join(f"{name}={shlex.quote(value)}\n" for name, value in values.items())
-                )
-                PY
+                {
+                  printf 'BUZZ_RELAY_PRIVATE_KEY=%s\n' "$relay_private_key"
+                  printf 'BUZZ_GIT_HOOK_HMAC_SECRET=%s\n' "$git_hmac_secret"
+                  printf 'BUZZ_S3_ACCESS_KEY=%s\n' "$(quote_env "$s3_access_key")"
+                  printf 'BUZZ_S3_SECRET_KEY=%s\n' "$(quote_env "$s3_secret_key")"
+                } > "$out/relay-environment"
               '';
             };
 
