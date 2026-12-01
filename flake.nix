@@ -3,14 +3,9 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     nixbot = {
       url = "github:Mic92/nixbot";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
   };
 
@@ -19,7 +14,6 @@
       self,
       nixpkgs,
       nixbot,
-      treefmt-nix,
     }:
     let
       systems = [
@@ -27,7 +21,7 @@
         "aarch64-linux"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      treefmtFor = forAllSystems (pkgs: (treefmt-nix.lib.evalModule pkgs ./treefmt.nix).config.build);
+      treefmtFor = forAllSystems (pkgs: pkgs.treefmt.withConfig ./treefmt.nix);
     in
     {
       overlays.default = import ./packages/overlay.nix;
@@ -76,11 +70,11 @@
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           packages = [
-            treefmtFor.${pkgs.stdenv.hostPlatform.system}.wrapper
+            treefmtFor.${pkgs.stdenv.hostPlatform.system}
           ];
         };
       });
 
-      formatter = forAllSystems (pkgs: treefmtFor.${pkgs.stdenv.hostPlatform.system}.wrapper);
+      formatter = forAllSystems (pkgs: treefmtFor.${pkgs.stdenv.hostPlatform.system});
     };
 }
