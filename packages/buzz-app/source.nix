@@ -4,25 +4,25 @@
 # goose-acp. `version` is the newest `desktop-vX.Y.Z` tag; update.sh skips
 # betas and the `v*-preview.N.M` prereleases cut from main.
 rec {
-  version = "1.0.12";
+  version = "1.0.13";
 
-  rev = "142816e6e13647060f54836903824d2a7d9f8d1d";
+  rev = "e6d38cb78b71efd69a4a1a1b36f0aa843b1a9377";
 
   src = fetchFromGitHub {
     owner = "block";
     repo = "buzz-app";
     inherit rev;
-    hash = "sha256-mpMZr1uOZNnEkSRfV2FgP+AkV+lKzTTkGq7J1v9oSNg=";
+    hash = "sha256-I/q26Fl55qPBJYDjUtv994qEPPyBwuCQzW1h6UUzVyA=";
   };
 
-  cargoHash = "sha256-OSCcIveHTvb+dsvYwZ58U97ZRBA530IPz44I85jp24E=";
-  pnpmHash = "sha256-7ss2uBDUhgYtNxKpjfnDQdtlJOPDLTmmbJOLd/3uV3I=";
+  cargoHash = "sha256-MyAo5cvCL3Pj9UjxZshhZQ6yJ1r1SxH58O4X68J/emA=";
+  pnpmHash = "sha256-Hd4ltOcYg3umJZEHp/Cbix/1oxIIa0CQjlnhCzp6IgM=";
 
   # runtime/goose-acp.json in the pinned checkout
   goose = {
-    rev = "043d1be6acfcf17c7efae8a5613497728b71de88";
-    hash = "sha256-ydxggOyQIaIIF0mVaOenNl9xrznp/Jrbm87WpfVn4Mc=";
-    cargoHash = "sha256-Nqz9ZT/6HBbokvwSSOgSoP/tfRgMfXskEPhhwEoPrkg=";
+    rev = "12226d47d49606fae384e3e212c68f08ef862454";
+    hash = "sha256-of4C5l3j94lv4WUS5tXt2wT+Tqr/aVJN9+o/ImI4z/M=";
+    cargoHash = "sha256-9mFVplIz6tWhDupRfULdPZrkC3i41HwMxLYTdrc36C4=";
   };
 
   meta = {
