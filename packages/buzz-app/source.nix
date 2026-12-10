@@ -4,19 +4,19 @@
 # goose-acp. `version` is the newest `desktop-vX.Y.Z` tag; update.sh skips
 # betas and the `v*-preview.N.M` prereleases cut from main.
 rec {
-  version = "1.0.14";
+  version = "1.0.15";
 
-  rev = "d802d31bc1347fe4ebedd8b5a92f48c565e9fe83";
+  rev = "91f13c56ae2d9642b4b823d6ad6e04a3eb4fa4f1";
 
   src = fetchFromGitHub {
     owner = "block";
     repo = "buzz-app";
     inherit rev;
-    hash = "sha256-niSxeR7LbauNk9OgxxIV4jfzuVbC5kCh6IGZj5fN0ss=";
+    hash = "sha256-upUIHBNfEyXEoRbotvN3OGlgOgE4bkmVioqr9BDY64Q=";
   };
 
-  cargoHash = "sha256-zJbY9xWiHE/q0sHPq8nyMok2rq3DncB+SvqL1PZ0nnY=";
-  pnpmHash = "sha256-66PB+fYiKdlBsbOE/ID9ZbmlSmgF2/g0gumBfcEace4=";
+  cargoHash = "sha256-m344dV952VByHgUl01OWZ3olnozjs9hnzgLwzzy7Blw=";
+  pnpmHash = "sha256-qcu9pOHEcJvPqVKzh92wJVcN11qdcIEh6WLMEwtUHXA=";
 
   # runtime/goose-acp.json in the pinned checkout
   goose = {
