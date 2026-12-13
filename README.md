@@ -24,7 +24,7 @@ All packages (plus internal `buzz-source`, `buzz-app-source`, and
 
 `buzz-app` includes Mesh-LLM so **Shared compute** can share local inference
 with relay members. Its wrapper exposes the GCC and Vulkan libraries required by
-Mesh-LLM's downloaded native runtime; GPU inference also requires
+Mesh-LLM's downloaded native runtime. GPU inference also requires
 `hardware.graphics.enable = true`.
 
 ## Modules
@@ -38,8 +38,8 @@ Mesh-LLM's downloaded native runtime; GPU inference also requires
 
 ### Desktop app (`nixosModules.buzz`)
 
-Installs `buzz-app` system-wide; `programs.buzz.package` overrides the package
-(for example `buzz-app.override { defaultCommunityUrl = "wss://buzz.example.com"; }`).
+Installs `buzz-app` system-wide. Override the package through
+`programs.buzz.package` (such as `buzz-app.override { defaultCommunityUrl = "wss://buzz.example.com"; }`).
 
 ```nix
 programs.buzz.enable = true;
@@ -79,9 +79,8 @@ programs.buzz.enable = true;
 }
 ```
 
-By default, the module provisions a local PostgreSQL database
-(`database.createLocally`), runs a dedicated Redis instance
-(`redis.createLocally`), and applies embedded database migrations on startup
+By default, the module sets up local PostgreSQL (`database.createLocally`) and
+Redis (`redis.createLocally`) and runs embedded database migrations on startup
 (`autoMigrate`).
 
 #### External requirements
@@ -90,13 +89,13 @@ By default, the module provisions a local PostgreSQL database
   the bucket at startup and exits if it is unreachable. Point `s3.endpoint` at
   MinIO, Garage, or a hosted S3-compatible bucket.
 - **Secrets.** Supply an `environmentFile` containing at least:
-  - `BUZZ_RELAY_PRIVATE_KEY` — 64 hex characters from `buzz-admin generate-key`
+  - `BUZZ_RELAY_PRIVATE_KEY`: 64 hex characters from `buzz-admin generate-key`
     (without it, the relay falls back to an insecure development key).
-  - `BUZZ_GIT_HOOK_HMAC_SECRET` — at least 32 characters (regenerated on every
+  - `BUZZ_GIT_HOOK_HMAC_SECRET`: at least 32 characters (regenerated on every
     start when unset).
   - `BUZZ_S3_ACCESS_KEY` and `BUZZ_S3_SECRET_KEY`.
 - **TLS & reverse proxy.** The relay speaks plain HTTP/WebSocket on
-  `bindAddress` (`127.0.0.1:3000` by default). Terminate TLS in a reverse proxy
+  `bindAddress` (`127.0.0.1:3000` by default). Handle TLS in a reverse proxy
   and match `relayUrl` to the public `wss://` URL used in NIP-42 authentication
   challenges.
 - **Pairing route.** When `pairingRelay.enable = true`, proxy the advertised
@@ -119,7 +118,7 @@ services.buzz-server.settings = {
 
 ### Community agents (`homeModules.buzz-agents`)
 
-Runs always-on `buzz-acp` harnesses as systemd user services. Each harness
+Runs always-on `buzz-acp` workers as systemd user services. Each worker
 manages its relay connection, author gate, sessions, context, and Nostr profile,
 and spawns `buzz-agent` (with `buzz-dev-mcp`) against OpenRouter.
 
@@ -143,7 +142,7 @@ and spawns `buzz-agent` (with `buzz-dev-mcp`) against OpenRouter.
 }
 ```
 
-`openrouterEnvironmentFile` supplies `OPENROUTER_API_KEY`; each agent's
+`openrouterEnvironmentFile` supplies `OPENROUTER_API_KEY`. Each agent's
 `privateKeyFile` supplies `BUZZ_PRIVATE_KEY`. `respondTo` accepts `owner-only`
 (default), `allowlist` (paired with `allowedUsers`), `anyone` (every identity
 admitted by the relay), or `nobody`.
@@ -183,7 +182,7 @@ nix fmt          # treefmt: nixfmt, deadnix, statix, mdformat
 nix flake check  # formatting + NixOS smoke build
 ```
 
-Two scripts advance the upstream pins and refresh their dependency hashes:
+Upstream pins and dependency hashes are refreshed by two update scripts:
 
 - `./packages/buzz-relay/update.sh` bumps `packages/buzz-relay/source.nix`
   (`buzz-relay`, `buzz-web`, `buzz-sidecars`) to the newest `desktop-v*` release
@@ -192,5 +191,5 @@ Two scripts advance the upstream pins and refresh their dependency hashes:
   (`buzz-app` and its bundled `goose-acp` pin) to the newest stable
   `desktop-vX.Y.Z` tag in `block/buzz-app`.
 
-Scheduled `nixbot` effects (`effects.nix`) run flake input updates and both
+Scheduled `nixbot` effects (`effects.nix`) update flake inputs and run both
 package updaters automatically.
