@@ -1,8 +1,9 @@
 --- a/crates/buzz-relay/src/main.rs
 +++ b/crates/buzz-relay/src/main.rs
-@@ -451,10 +451,32 @@
+@@ -385,10 +385,32 @@
+         ..db_defaults
      }
-     .with_session_timeouts_from_env();
+     .with_session_timeouts(|name| env.var(name).ok());
      let step = StepTimer::start(StartupStep::DbConnect);
 -    let db = Db::new(&db_config).await.map_err(|e| {
 -        error!("Failed to connect to Postgres: {e}");
@@ -35,5 +36,4 @@
 +        }
 +    };
      step.finish();
-     if db.has_read_pool() {
-         info!("Postgres connected (writer + lazy read replica pool)");
+     // Activity rows serve only `/buzz/v1`: while it is off, messages leave

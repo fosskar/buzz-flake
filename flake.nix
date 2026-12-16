@@ -1,5 +1,5 @@
 {
-  description = "Nix packaging for Buzz: desktop app, relay server, community agents, and NixOS, Home Manager, and Clan modules";
+  description = "Nix packaging for Buzz: desktop app, relay server, CLI tools, and NixOS and Clan modules";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -53,8 +53,6 @@
         buzz = import ./modules/buzz.nix self;
         default = self.nixosModules.buzz-server;
       };
-
-      homeModules.buzz-agents = import ./modules/buzz-agents.nix self;
 
       clan.modules.buzz = import ./modules/buzz-clan.nix self;
 

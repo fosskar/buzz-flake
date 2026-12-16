@@ -1,6 +1,6 @@
 # buzz-flake
 
-Nix packaging and modules for `block/buzz` and `block/buzz-app`: desktop app, self-hosted relay and pairing servers, community agents, and NixOS/Home Manager/Clan modules.
+Nix packaging and modules for `block/buzz` and `block/buzz-app`: desktop app, self-hosted relay and pairing servers, CLI tools, and NixOS/Clan modules.
 
 ## rules
 
@@ -14,7 +14,6 @@ Source routing:
 
 - overlay & packages: `packages/overlay.nix`, `packages/{buzz-relay,buzz-web,buzz-sidecars,buzz-app}/`
 - NixOS modules: `modules/buzz.nix` (`programs.buzz`), `modules/buzz-server.nix` (`services.buzz-server`)
-- Home Manager module: `modules/buzz-agents.nix` (`services.buzz-agents`)
 - Clan service: `modules/buzz-clan.nix`, `modules/buzz-clan.md`
 - smoke checks & CI effects: `checks/nixos-module.nix`, `effects.nix`, `treefmt.nix`
 

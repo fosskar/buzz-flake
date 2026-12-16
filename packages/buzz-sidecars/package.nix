@@ -5,7 +5,7 @@
   pkg-config,
 }:
 
-# CLI, ACP harness, agent, and MCP binaries from the block/buzz workspace.
+# CLI and git helper binaries from the block/buzz workspace.
 rustPlatform.buildRustPackage (_finalAttrs: {
   pname = "buzz-sidecars";
   inherit (buzz-source) version src cargoHash;
@@ -15,18 +15,15 @@ rustPlatform.buildRustPackage (_finalAttrs: {
   buildInputs = [ aws-lc ];
 
   cargoBuildFlags = [
-    "--package=buzz-acp"
-    "--package=buzz-agent"
-    "--package=buzz-backend-kubernetes"
-    "--package=buzz-dev-mcp"
-    "--package=git-credential-nostr"
     "--package=buzz-cli"
+    "--package=git-credential-nostr"
+    "--package=git-sign-nostr"
   ];
 
   doCheck = false;
 
   meta = buzz-source.meta // {
-    description = "Buzz CLI, ACP agent harness, and helper binaries";
+    description = "Buzz CLI and Nostr git helper binaries";
     mainProgram = "buzz";
   };
 })

@@ -2,7 +2,7 @@
 #!nix shell nixpkgs#bash nixpkgs#curl nixpkgs#gnused nixpkgs#gnugrep nixpkgs#nix nixpkgs#jq -c bash
 # shellcheck shell=bash
 #
-# Moves the shared upstream pin to the newest `desktop-v*` release and
+# Moves the shared upstream pin to the latest commit on block/buzz `main` and
 # refreshes the hashes that follow from it. Every package in this flake except
 # buzz-app is cut from that one commit; buzz-app has its own update.sh.
 set -euo pipefail
@@ -14,23 +14,20 @@ source_nix="$SCRIPT_DIR/source.nix"
 gh_token="${RENOVATE_GITHUB_COM_TOKEN:-${GITHUB_TOKEN:-}}"
 api() { curl --fail -sS ${gh_token:+-u ":$gh_token"} "https://api.github.com/repos/block/buzz/$1"; }
 
-tag="$(api "releases?per_page=50" | jq -r '[.[] | select(.draft | not) | .tag_name | select(startswith("desktop-v"))] | first')"
-if [[ -z $tag || $tag == "null" ]]; then
-  echo "could not determine the latest desktop-v* release" >&2
+commit="$(api "commits/main")"
+rev="$(jq -r '.sha // empty' <<<"$commit")"
+date="$(jq -r '.commit.committer.date // empty' <<<"$commit" | cut -c1-10)"
+if [[ -z $rev || -z $date ]]; then
+  echo "could not determine latest commit on block/buzz main" >&2
   exit 1
 fi
 
-latest="${tag#desktop-v}"
+latest="0-unstable-$date"
 current="$(sed -n 's/^[[:space:]]*version = "\([^"]*\)";.*/\1/p' "$source_nix" | head -1)"
-if [[ $current == "$latest" ]]; then
-  echo ":: buzz already at $latest"
+current_rev="$(sed -n 's/^[[:space:]]*rev = "\([^"]*\)";.*/\1/p' "$source_nix" | head -1)"
+if [[ $current_rev == "$rev" ]]; then
+  echo ":: buzz already at $current (${rev:0:7})"
   exit 0
-fi
-
-ref="$(api "git/ref/tags/$tag")"
-rev="$(jq -r '.object.sha' <<<"$ref")"
-if [[ $(jq -r '.object.type' <<<"$ref") == "tag" ]]; then
-  rev="$(api "git/tags/$rev" | jq -r '.object.sha')"
 fi
 
 src_hash="$(nix store prefetch-file --json --unpack --name source \

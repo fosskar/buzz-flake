@@ -2,8 +2,7 @@
 
 Nix packaging for [block/buzz](https://github.com/block/buzz) and
 [block/buzz-app](https://github.com/block/buzz-app): the desktop app,
-self-hosted relay and pairing servers, always-on community agents, and NixOS,
-Home Manager, and Clan modules.
+self-hosted relay and pairing servers, CLI tools, and NixOS and Clan modules.
 
 ## Packages
 
@@ -11,7 +10,7 @@ Home Manager, and Clan modules.
 | --- | --- |
 | `buzz-relay` *(default)* | `buzz-relay` with `git` on `PATH` and the web bundles preconfigured, plus `buzz-admin` and `buzz-pair-relay` |
 | `buzz-web` | Static `web` and `admin-web` bundles served by the relay |
-| `buzz-sidecars` | `buzz` CLI, `buzz-acp`, `buzz-agent`, `buzz-backend-kubernetes`, `buzz-dev-mcp`, and `git-credential-nostr` |
+| `buzz-sidecars` | `buzz` CLI, `git-credential-nostr`, and `git-sign-nostr` |
 | `buzz-app` | Buzz desktop app from [block/buzz-app](https://github.com/block/buzz-app), bundling `goose-acp` and `buzz-agent-command` |
 
 ```console
@@ -33,7 +32,6 @@ Mesh-LLM's downloaded native runtime. GPU inference also requires
 | --- | --- | --- |
 | `nixosModules.buzz` | NixOS | Installs `buzz-app` (`programs.buzz`) |
 | `nixosModules.buzz-server` *(default)* | NixOS | Runs `buzz-relay`, optional `buzz-pair-relay`, PostgreSQL, Redis, and declarative membership (`services.buzz-server`) |
-| `homeModules.buzz-agents` | Home Manager | Runs always-on `buzz-acp` community agent user services (`services.buzz-agents`) |
 | `clan.modules.buzz` | Clan | Multi-machine `server` and `client` roles with secret generation via Clan vars |
 
 ### Desktop app (`nixosModules.buzz`)
@@ -116,37 +114,6 @@ services.buzz-server.settings = {
 };
 ```
 
-### Community agents (`homeModules.buzz-agents`)
-
-Runs always-on `buzz-acp` workers as systemd user services. Each worker
-manages its relay connection, author gate, sessions, context, and Nostr profile,
-and spawns `buzz-agent` (with `buzz-dev-mcp`) against OpenRouter.
-
-```nix
-{
-  imports = [ inputs.buzz-flake.homeModules.buzz-agents ];
-
-  services.buzz-agents = {
-    enable = true;
-    relayUrl = "wss://buzz.example.com";
-    ownerPubkey = "<operator-pubkey>";
-    openrouterEnvironmentFile = "/run/secrets/openrouter.env";
-    agents.assistant = {
-      displayName = "Assistant";
-      model = "deepseek/deepseek-v4-flash-0731";
-      systemPrompt = "Helpful community agent.";
-      privateKeyFile = "/run/secrets/assistant.env";
-      respondTo = "anyone";
-    };
-  };
-}
-```
-
-`openrouterEnvironmentFile` supplies `OPENROUTER_API_KEY`. Each agent's
-`privateKeyFile` supplies `BUZZ_PRIVATE_KEY`. `respondTo` accepts `owner-only`
-(default), `allowlist` (paired with `allowedUsers`), `anyone` (every identity
-admitted by the relay), or `nobody`.
-
 ### Clan service (`clan.modules.buzz`)
 
 Composes the NixOS server and desktop modules into `server` and `client` roles,
@@ -185,7 +152,7 @@ nix flake check  # formatting + NixOS smoke build
 Upstream pins and dependency hashes are refreshed by two update scripts:
 
 - `./packages/buzz-relay/update.sh` bumps `packages/buzz-relay/source.nix`
-  (`buzz-relay`, `buzz-web`, `buzz-sidecars`) to the newest `desktop-v*` release
+  (`buzz-relay`, `buzz-web`, `buzz-sidecars`) to the latest `main` commit
   in `block/buzz`.
 - `./packages/buzz-app/update.sh` bumps `packages/buzz-app/source.nix`
   (`buzz-app` and its bundled `goose-acp` pin) to the newest stable
