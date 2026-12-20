@@ -23,7 +23,8 @@ in
 _args: {
   onSchedule.update-flake-inputs = {
     when = {
-      hour = 1;
+      dayOfWeek = [ "Sat" ];
+      hour = 13;
       minute = 0;
     };
     outputs.effects.update-flake-inputs = mkUpdateEffect "update-flake-inputs" "flake-inputs";
@@ -34,7 +35,7 @@ _args: {
   # both buzz-* packages into one PR.
   onSchedule.update-pkgs = {
     when = {
-      hour = 3;
+      hour = 21;
       minute = 0;
     };
     outputs.effects.update-pkgs = mkUpdateEffect "update-pkgs" "packages";
