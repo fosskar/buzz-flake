@@ -4,15 +4,15 @@
 # Tracks `main` in block/buzz (desktop-v* tags ended at 0.5.30 when the desktop
 # app split out to block/buzz-app).
 rec {
-  version = "0-unstable-2026-12-21";
+  version = "0-unstable-2026-12-22";
 
-  rev = "f9ef959dfdc5ec9f29d24165209b28b157ad3c63";
+  rev = "bd8eacf3e3a3d8f916ff3917c891455adca07eca";
 
   src = fetchFromGitHub {
     owner = "block";
     repo = "buzz";
     inherit rev;
-    hash = "sha256-epXWORtt/yL6YWmCqgzO6xOSoHPR2RDzes9d2XS7B38=";
+    hash = "sha256-nNIGXz9sM5+B4JA0P384FiK0VadmSlBg5Y1w0xB33pM=";
   };
 
   # Root workspace Cargo.lock, vendored with fetchCargoVendor. importCargoLock
