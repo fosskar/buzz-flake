@@ -4,22 +4,22 @@
 # Tracks `main` in block/buzz (desktop-v* tags ended at 0.5.30 when the desktop
 # app split out to block/buzz-app).
 rec {
-  version = "0-unstable-2026-12-24";
+  version = "0-unstable-2026-12-28";
 
-  rev = "82f594193b9c3bd485b5ca884335c0b30203a6c7";
+  rev = "69d1a5dab8e929c94589454465bfd7ad3b119437";
 
   src = fetchFromGitHub {
     owner = "block";
     repo = "buzz";
     inherit rev;
-    hash = "sha256-ulexPh84STk7ITS/81qQlG9l+lkELokEMag9g7AxeYE=";
+    hash = "sha256-XCV/GNdRvE3C0o68Go1NwjxBsZTXY+7d0GlusU/qHtI=";
   };
 
   # Root workspace Cargo.lock, vendored with fetchCargoVendor. importCargoLock
   # cannot handle this lock: it carries sqlx-core 0.9.0 twice (crates.io and
   # the launchbadge/sqlx fork pinned via [patch.crates-io]) and names vendor
   # directories by name-version only.
-  cargoHash = "sha256-BIX1o44/Evyejnu40ao2KUEG1CfA6/XoSI3imHuTc34=";
+  cargoHash = "sha256-fv0CLpoeMPHF4fV8B+/273tkBKrb34h49IT4RkiKJ5U=";
 
   # pnpm store hash for the web workspace. It follows the pin, so it lives here
   # rather than in buzz-web, where the updater would not be allowed to rewrite it.
