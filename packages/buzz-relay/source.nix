@@ -6,13 +6,13 @@
 rec {
   version = "0-unstable-2026-12-31";
 
-  rev = "d3b8e7dd58abfe0fe631924eb9020bcf7c1e7c53";
+  rev = "ba5a0716b45ad90a04084ee4ad81220a0e016267";
 
   src = fetchFromGitHub {
     owner = "block";
     repo = "buzz";
     inherit rev;
-    hash = "sha256-UliJuJo2JhlD58AasbJMkZn6y+8cpO+r8EMeY2qLdQ8=";
+    hash = "sha256-xz5Y1nDF8OfNQnNpE3tFWBOo++w2CX76CGS8n2PzK3Y=";
   };
 
   # Root workspace Cargo.lock, vendored with fetchCargoVendor. importCargoLock
